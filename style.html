@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="/static/icon-192.png">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <title>QR Code Generator</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            margin: 50px 15px;
+            background-color: #f4f4f4;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: auto;
+            padding: 25px;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #ccc;
+        }
+
+        input, select, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+        }
+
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #0056b3;
+        }
+
+        #qrcode {
+            margin-top: 20px;
+        }
+
+        #qrcode img {
+            max-width: 100%;
+        }
+
+        #downloadBtn {
+            display: none;
+            background-color: green;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>QR Code Generator</h1>
+
+    <form id="qrForm">
+
+        <select id="choice" name="choice" onchange="showFields()">
+            <option value="1">Hidden Message</option>
+            <option value="2">Contact Information</option>
+            <option value="3">URL</option>
+            <option value="4">WiFi Password</option>
+            <option value="5">Location</option>
+            <option value="6">File Path</option>
+        </select>
+
+        <div id="inputFields"></div>
+
+        <button type="submit">Generate QR Code</button>
+
+    </form>
+
+    <div id="qrcode"></div>
+
+    <a id="downloadBtn" download="qrcode.png">
+        <button type="button">Download QR Code</button>
+    </a>
+
+</div>
+
+<script>
+
+    function showFields() {
+
+        const choice = document.getElementById("choice").value;
+        const fields = document.getElementById("inputFields");
+
+        let html = "";
+
+        if (choice === "1") {
+            html = '<input name="message" placeholder="Enter hidden message" required>';
+        }
+
+        else if (choice === "2") {
+            html = `
+                <input name="name" placeholder="Full Name" required>
+                <input name="phone" placeholder="Phone Number" required>
+                <input name="email" type="email" placeholder="Email Address" required>
+            `;
+        }
+
+        else if (choice === "3") {
+            html = '<input name="url" type="url" placeholder="Enter URL" required>';
+        }
+
+        else if (choice === "4") {
+            html = `
+                <input name="ssid" placeholder="WiFi Name (SSID)" required>
+                <input name="password" placeholder="WiFi Password" required>
+            `;
+        }
+
+        else if (choice === "5") {
+            html = `
+                <input name="latitude" type="number" step="any" placeholder="Latitude" required>
+                <input name="longitude" type="number" step="any" placeholder="Longitude" required>
+            `;
+        }
+
+        else if (choice === "6") {
+            html = '<input name="file_path" placeholder="Enter File Path or URL" required>';
+        }
+
+        fields.innerHTML = html;
+    }
+
+    let currentImageURL = null;
+
+    document.getElementById("qrForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const formData = new FormData(this);
+
+            try {
+                const response = await fetch("/generate", {
+                    method: "POST",
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(await response.text());
+                }
+
+                const blob = await response.blob();
+                const imageURL = URL.createObjectURL(blob);
+
+                const qrContainer = document.getElementById("qrcode");
+                const downloadBtn = document.getElementById("downloadBtn");
+
+                qrContainer.innerHTML = "";
+
+                const img = document.createElement("img");
+                img.src = imageURL;
+                img.alt = "Generated QR Code";
+
+                qrContainer.appendChild(img);
+
+                downloadBtn.href = imageURL;
+                downloadBtn.style.display = "block";
+
+                if (currentImageURL) {
+                    URL.revokeObjectURL(currentImageURL);
+                }
+
+                currentImageURL = imageURL;
+
+            } catch (error) {
+                alert(error.message);
+            }
+
+        });
+
+    showFields();
+
+</script>
+
+</body>
+</html>
